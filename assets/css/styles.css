@@ -1,0 +1,11 @@
+body {
+    font-family: Arial, sans-serif;
+}
+
+.card {
+    border: none;
+}
+
+h1, h2, h5 {
+    color: #222;
+}
