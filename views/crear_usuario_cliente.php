@@ -4,31 +4,37 @@ require_once "../config/database.php";
 require_once "../models/Cliente.php";
 
 if ($_SESSION["rol"] !== "admin") {
-    header("Location: dashboard.php?error=No tienes permisos para crear usuarios");
-    exit;
-}
-
-$id_cliente = isset($_GET["id"]) ? (int)$_GET["id"] : 0;
-
-if ($id_cliente <= 0) {
-    header("Location: clientes.php?error=Cliente no válido");
+    header("Location: dashboard.php?error=No tienes permisos");
     exit;
 }
 
 $clienteModel = new Cliente($conexion);
-$cliente = $clienteModel->obtenerPorId($id_cliente);
+
+$idCliente = (int)($_GET["id"] ?? $_POST["id_cliente"] ?? 0);
+$volver = $_GET["volver"] ?? $_POST["volver"] ?? "historial";
+
+if ($idCliente <= 0) {
+    header("Location: clientes.php?error=Cliente no válido");
+    exit;
+}
+
+$cliente = $clienteModel->obtenerPorId($idCliente);
 
 if (!$cliente) {
     header("Location: clientes.php?error=Cliente no encontrado");
     exit;
 }
 
-if (!empty($cliente["id_usuario"])) {
-    header("Location: historial_cliente.php?id=" . $cliente["id_cliente"] . "&error=Este cliente ya tiene un usuario vinculado");
-    exit;
-}
+$cancelUrl = ($volver === "clientes")
+    ? "clientes.php"
+    : "historial_cliente.php?id=" . $idCliente;
+
+$textoVolver = ($volver === "clientes")
+    ? "Volver a clientes"
+    : "Volver al historial";
 
 $error = $_GET["error"] ?? "";
+$success = $_GET["success"] ?? "";
 ?>
 
 <!DOCTYPE html>
@@ -36,7 +42,7 @@ $error = $_GET["error"] ?? "";
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Crear usuario para cliente - Peluquería App</title>
+    <title>Crear usuario para cliente</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/styles.css">
 </head>
@@ -46,60 +52,54 @@ $error = $_GET["error"] ?? "";
     <div class="container">
         <a class="navbar-brand" href="dashboard.php">Peluquería App</a>
         <div class="ms-auto d-flex gap-2">
-            <a href="historial_cliente.php?id=<?php echo $cliente["id_cliente"]; ?>" class="btn btn-outline-light btn-sm">Volver al historial</a>
+            <a href="<?php echo $cancelUrl; ?>" class="btn btn-outline-light btn-sm"><?php echo $textoVolver; ?></a>
             <a href="../logout.php" class="btn btn-outline-light btn-sm">Cerrar sesión</a>
         </div>
     </div>
 </nav>
 
 <div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-6">
-            <div class="card shadow rounded-4">
-                <div class="card-body p-4">
-                    <h1 class="mb-4">Crear usuario para cliente</h1>
+    <div class="card border-0 shadow-sm rounded-4 mx-auto" style="max-width: 700px;">
+        <div class="card-body p-4">
+            <h1 class="mb-4">Crear usuario para cliente</h1>
 
-                    <?php if (!empty($error)): ?>
-                        <div class="alert alert-danger"><?php echo htmlspecialchars($error); ?></div>
-                    <?php endif; ?>
-
-                    <div class="mb-4">
-                        <p class="mb-1"><strong>Cliente:</strong> <?php echo htmlspecialchars($cliente["nombre"]); ?></p>
-                        <p class="mb-1"><strong>Teléfono:</strong> <?php echo htmlspecialchars($cliente["telefono"] ?: "No registrado"); ?></p>
-                        <p class="mb-0"><strong>Email actual:</strong> <?php echo htmlspecialchars($cliente["email"] ?: "No registrado"); ?></p>
-                    </div>
-
-                    <form action="../controllers/UsuariosController.php" method="POST">
-                        <input type="hidden" name="accion" value="crear_desde_cliente">
-                        <input type="hidden" name="id_cliente" value="<?php echo $cliente["id_cliente"]; ?>">
-
-                        <div class="mb-3">
-                            <label class="form-label">Correo electrónico para acceso</label>
-                            <input
-                                type="email"
-                                name="email"
-                                class="form-control"
-                                required
-                                value="<?php echo htmlspecialchars($cliente["email"] ?? ""); ?>"
-                            >
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Contraseña</label>
-                            <input
-                                type="password"
-                                name="password"
-                                class="form-control"
-                                required
-                            >
-                            <div class="form-text">Mínimo 6 caracteres.</div>
-                        </div>
-
-                        <button type="submit" class="btn btn-dark">Crear usuario</button>
-                        <a href="historial_cliente.php?id=<?php echo $cliente["id_cliente"]; ?>" class="btn btn-secondary">Cancelar</a>
-                    </form>
+            <?php if (!empty($error)): ?>
+                <div class="alert alert-danger">
+                    <?php echo htmlspecialchars($error); ?>
                 </div>
-            </div>
+            <?php endif; ?>
+
+            <?php if (!empty($success)): ?>
+                <div class="alert alert-success">
+                    <?php echo htmlspecialchars($success); ?>
+                </div>
+            <?php endif; ?>
+
+            <p class="mb-2"><strong>Cliente:</strong> <?php echo htmlspecialchars($cliente["nombre"]); ?></p>
+            <p class="mb-2"><strong>Teléfono:</strong> <?php echo htmlspecialchars($cliente["telefono"] ?: "No registrado"); ?></p>
+            <p class="mb-4"><strong>Email actual:</strong> <?php echo htmlspecialchars($cliente["email"] ?: "No registrado"); ?></p>
+
+            <form action="../controllers/UsuariosController.php" method="POST">
+                <input type="hidden" name="accion" value="crear_usuario_cliente">
+                <input type="hidden" name="id_cliente" value="<?php echo $idCliente; ?>">
+                <input type="hidden" name="volver" value="<?php echo htmlspecialchars($volver); ?>">
+
+                <div class="mb-3">
+                    <label class="form-label">Correo electrónico para acceso</label>
+                    <input type="email" name="email" class="form-control" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Contraseña</label>
+                    <input type="password" name="password" class="form-control" required minlength="6">
+                    <small class="text-muted">Mínimo 6 caracteres.</small>
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-dark">Crear usuario</button>
+                    <a href="<?php echo $cancelUrl; ?>" class="btn btn-secondary">Cancelar</a>
+                </div>
+            </form>
         </div>
     </div>
 </div>

@@ -54,7 +54,7 @@ $error = $_GET["error"] ?? "";
                     <div class="card-body">
                         <h5>Citas</h5>
                         <p class="text-muted">Gestiona todas las citas.</p>
-                        <a href="citas.php" class="btn btn-dark btn-sm">Ir a citas</a>
+                        <a href="consulta_citas.php" class="btn btn-dark">Consulta de citas</a>
                     </div>
                 </div>
             </div>

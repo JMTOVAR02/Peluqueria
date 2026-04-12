@@ -206,5 +206,118 @@ class Cita {
 
         return $stmt->execute();
     }
+    private function construirWhereConsultaAdmin($filtros = [], &$params = []) {
+    $where = [];
+    $params = [];
+
+    if (!empty($filtros["fecha"])) {
+        $where[] = "c.fecha = :fecha";
+        $params[":fecha"] = $filtros["fecha"];
+    }
+
+    if (!empty($filtros["id_empleado"])) {
+        $where[] = "c.id_empleado = :id_empleado";
+        $params[":id_empleado"] = (int)$filtros["id_empleado"];
+    }
+
+    if (!empty($filtros["estado"])) {
+        $where[] = "c.estado = :estado";
+        $params[":estado"] = $filtros["estado"];
+    }
+
+    if (!empty($filtros["cliente"])) {
+        $where[] = "cl.nombre LIKE :cliente";
+        $params[":cliente"] = "%" . trim($filtros["cliente"]) . "%";
+    }
+
+    $vista = $filtros["vista"] ?? "todas";
+
+    if ($vista === "proximas") {
+        $where[] = "c.estado NOT IN ('cancelada', 'eliminada')
+                    AND (
+                        c.fecha > CURDATE()
+                        OR (c.fecha = CURDATE() AND c.hora >= CURTIME())
+                    )";
+    } elseif ($vista === "pasadas") {
+        $where[] = "c.estado NOT IN ('cancelada', 'eliminada')
+                    AND (
+                        c.fecha < CURDATE()
+                        OR (c.fecha = CURDATE() AND c.hora < CURTIME())
+                    )";
+    } elseif ($vista === "inactivas") {
+        $where[] = "c.estado IN ('cancelada', 'eliminada')";
+    }
+
+    if (empty($where)) {
+        return "";
+    }
+
+    return " WHERE " . implode(" AND ", $where);
+}
+
+public function contarConsultaAdmin($filtros = []) {
+    $params = [];
+    $where = $this->construirWhereConsultaAdmin($filtros, $params);
+
+    $sql = "SELECT COUNT(*) AS total
+            FROM citas c
+            INNER JOIN clientes cl ON c.id_cliente = cl.id_cliente
+            INNER JOIN empleados e ON c.id_empleado = e.id_empleado
+            INNER JOIN servicios s ON c.id_servicio = s.id_servicio
+            $where";
+
+    $stmt = $this->conexion->prepare($sql);
+
+    foreach ($params as $clave => $valor) {
+        $tipo = is_int($valor) ? PDO::PARAM_INT : PDO::PARAM_STR;
+        $stmt->bindValue($clave, $valor, $tipo);
+    }
+
+    $stmt->execute();
+    $resultado = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    return $resultado ? (int)$resultado["total"] : 0;
+}
+
+public function obtenerConsultaAdmin($filtros = [], $limit = 10, $offset = 0) {
+    $params = [];
+    $where = $this->construirWhereConsultaAdmin($filtros, $params);
+
+    $orden = (isset($filtros["orden"]) && strtolower($filtros["orden"]) === "asc") ? "ASC" : "DESC";
+
+    $sql = "SELECT
+                c.id_cita,
+                c.id_cliente,
+                c.id_empleado,
+                c.id_servicio,
+                c.fecha,
+                c.hora,
+                c.estado,
+                cl.nombre AS cliente_nombre,
+                e.nombre AS empleado_nombre,
+                s.nombre AS servicio_nombre,
+                s.precio AS servicio_precio,
+                s.duracion AS servicio_duracion
+            FROM citas c
+            INNER JOIN clientes cl ON c.id_cliente = cl.id_cliente
+            INNER JOIN empleados e ON c.id_empleado = e.id_empleado
+            INNER JOIN servicios s ON c.id_servicio = s.id_servicio
+            $where
+            ORDER BY c.fecha $orden, c.hora $orden
+            LIMIT :limit OFFSET :offset";
+
+    $stmt = $this->conexion->prepare($sql);
+
+    foreach ($params as $clave => $valor) {
+        $tipo = is_int($valor) ? PDO::PARAM_INT : PDO::PARAM_STR;
+        $stmt->bindValue($clave, $valor, $tipo);
+    }
+
+    $stmt->bindValue(":limit", (int)$limit, PDO::PARAM_INT);
+    $stmt->bindValue(":offset", (int)$offset, PDO::PARAM_INT);
+
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 }
 ?>

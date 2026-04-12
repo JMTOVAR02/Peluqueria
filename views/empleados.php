@@ -53,138 +53,138 @@ $success = $_GET["success"] ?? "";
         <div class="alert alert-success"><?php echo htmlspecialchars($success); ?></div>
     <?php endif; ?>
 
-    <div class="row g-4">
-        <div class="col-lg-5">
-            <div class="card shadow rounded-4">
-                <div class="card-body p-4">
-                    <h3 class="mb-4">
-                        <?php echo $empleadoEditar ? "Editar empleado" : "Nuevo empleado"; ?>
-                    </h3>
+    <div class="d-flex flex-column gap-4">
 
-                    <form action="../controllers/EmpleadosController.php" method="POST">
-                        <input type="hidden" name="accion" value="<?php echo $empleadoEditar ? "actualizar" : "crear"; ?>">
+    <!-- Formulario arriba -->
+    <div class="card border-0 shadow-sm rounded-4 mx-auto" style="max-width: 950px;">
+        <div class="card-body p-4">
+            <h2 class="mb-4">
+                <?php echo isset($empleadoEditar) ? "Editar empleado" : "Nuevo empleado"; ?>
+            </h2>
 
-                        <?php if ($empleadoEditar): ?>
-                            <input type="hidden" name="id_empleado" value="<?php echo $empleadoEditar["id_empleado"]; ?>">
-                        <?php endif; ?>
+            <form action="../controllers/EmpleadosController.php" method="POST">
+                <?php if (isset($empleadoEditar)): ?>
+                    <input type="hidden" name="accion" value="actualizar">
+                    <input type="hidden" name="id_empleado" value="<?php echo $empleadoEditar['id_empleado']; ?>">
+                <?php else: ?>
+                    <input type="hidden" name="accion" value="crear">
+                <?php endif; ?>
 
-                        <div class="mb-3">
-                            <label class="form-label">Nombre</label>
-                            <input
-                                type="text"
-                                name="nombre"
-                                class="form-control"
-                                required
-                                value="<?php echo htmlspecialchars($empleadoEditar["nombre"] ?? ""); ?>"
-                            >
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Especialidad</label>
-                            <input
-                                type="text"
-                                name="especialidad"
-                                class="form-control"
-                                value="<?php echo htmlspecialchars($empleadoEditar["especialidad"] ?? ""); ?>"
-                                placeholder="Ej: corte, color, peinados"
-                            >
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Teléfono</label>
-                            <input
-                                type="text"
-                                name="telefono"
-                                class="form-control"
-                                value="<?php echo htmlspecialchars($empleadoEditar["telefono"] ?? ""); ?>"
-                            >
-                        </div>
-
-                        <div class="form-check mb-3">
-                            <input
-                                class="form-check-input"
-                                type="checkbox"
-                                name="activo"
-                                id="activo"
-                                <?php echo (!isset($empleadoEditar["activo"]) || $empleadoEditar["activo"] == 1) ? "checked" : ""; ?>
-                            >
-                            <label class="form-check-label" for="activo">
-                                Empleado activo
-                            </label>
-                        </div>
-
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-dark">
-                                <?php echo $empleadoEditar ? "Actualizar" : "Guardar"; ?>
-                            </button>
-
-                            <?php if ($empleadoEditar): ?>
-                                <a href="empleados.php" class="btn btn-secondary">Cancelar</a>
-                            <?php endif; ?>
-                        </div>
-                    </form>
+                <div class="mb-3">
+                    <label class="form-label">Nombre</label>
+                    <input
+                        type="text"
+                        name="nombre"
+                        class="form-control"
+                        required
+                        value="<?php echo isset($empleadoEditar) ? htmlspecialchars($empleadoEditar['nombre']) : ''; ?>"
+                    >
                 </div>
-            </div>
-        </div>
 
-        <div class="col-lg-7">
-            <div class="card shadow rounded-4">
-                <div class="card-body p-4">
-                    <h3 class="mb-4">Listado de empleados</h3>
+                <div class="mb-3">
+                    <label class="form-label">Especialidad</label>
+                    <input
+                        type="text"
+                        name="especialidad"
+                        class="form-control"
+                        placeholder="Ej: corte, color, peinados"
+                        value="<?php echo isset($empleadoEditar) ? htmlspecialchars($empleadoEditar['especialidad']) : ''; ?>"
+                    >
+                </div>
 
-                    <?php if (empty($empleados)): ?>
-                        <div class="alert alert-info mb-0">
-                            No hay empleados registrados todavía.
-                        </div>
-                    <?php else: ?>
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>ID</th>
-                                        <th>Nombre</th>
-                                        <th>Especialidad</th>
-                                        <th>Teléfono</th>
-                                        <th>Estado</th>
-                                        <th class="text-end">Acciones</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php foreach ($empleados as $empleado): ?>
-                                        <tr>
-                                            <td><?php echo $empleado["id_empleado"]; ?></td>
-                                            <td><strong><?php echo htmlspecialchars($empleado["nombre"]); ?></strong></td>
-                                            <td><?php echo htmlspecialchars($empleado["especialidad"]); ?></td>
-                                            <td><?php echo htmlspecialchars($empleado["telefono"]); ?></td>
-                                            <td>
-                                                <?php if ($empleado["activo"]): ?>
-                                                    <span class="badge bg-success">Activo</span>
-                                                <?php else: ?>
-                                                    <span class="badge bg-secondary">Inactivo</span>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td class="text-end">
-                                                <a href="empleados.php?editar=<?php echo $empleado["id_empleado"]; ?>" class="btn btn-sm btn-primary">
-                                                    Editar
-                                                </a>
-                                                <a
-                                                    href="../controllers/EmpleadosController.php?accion=eliminar&id=<?php echo $empleado["id_empleado"]; ?>"
-                                                    class="btn btn-sm btn-danger"
-                                                    onclick="return confirm('¿Seguro que deseas eliminar este empleado?');"
-                                                >
-                                                    Eliminar
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
-                        </div>
+                <div class="mb-3">
+                    <label class="form-label">Teléfono</label>
+                    <input
+                        type="text"
+                        name="telefono"
+                        class="form-control"
+                        value="<?php echo isset($empleadoEditar) ? htmlspecialchars($empleadoEditar['telefono']) : ''; ?>"
+                    >
+                </div>
+
+                <div class="form-check mb-4">
+                    <input
+                        class="form-check-input"
+                        type="checkbox"
+                        name="activo"
+                        id="activo"
+                        value="1"
+                        <?php
+                        if (isset($empleadoEditar)) {
+                            echo !empty($empleadoEditar['activo']) ? 'checked' : '';
+                        } else {
+                            echo 'checked';
+                        }
+                        ?>
+                    >
+                    <label class="form-check-label" for="activo">
+                        Empleado activo
+                    </label>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-dark">
+                        <?php echo isset($empleadoEditar) ? "Actualizar" : "Guardar"; ?>
+                    </button>
+
+                    <?php if (isset($empleadoEditar)): ?>
+                        <a href="empleados.php" class="btn btn-secondary">Cancelar</a>
                     <?php endif; ?>
                 </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Listado abajo -->
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <h2 class="mb-4">Listado de empleados</h2>
+
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Especialidad</th>
+                            <th>Teléfono</th>
+                            <th>Estado</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($empleados as $empleado): ?>
+                            <tr>
+                                <td><?php echo $empleado['id_empleado']; ?></td>
+                                <td><strong><?php echo htmlspecialchars($empleado['nombre']); ?></strong></td>
+                                <td><?php echo htmlspecialchars($empleado['especialidad']); ?></td>
+                                <td><?php echo htmlspecialchars($empleado['telefono']); ?></td>
+                                <td>
+                                    <?php if (!empty($empleado['activo'])): ?>
+                                        <span class="badge bg-success">Activo</span>
+                                    <?php else: ?>
+                                        <span class="badge bg-secondary">Inactivo</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end">
+                                    <a href="empleados.php?editar=<?php echo $empleado['id_empleado']; ?>" class="btn btn-sm btn-primary">
+                                        Editar
+                                    </a>
+                                    <a href="../controllers/EmpleadosController.php?accion=eliminar&id=<?php echo $empleado['id_empleado']; ?>"
+                                       class="btn btn-sm btn-danger"
+                                       onclick="return confirm('¿Seguro que deseas eliminar este empleado?');">
+                                        Eliminar
+                                    </a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
+
+</div>
 </div>
 
 </body>

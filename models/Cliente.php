@@ -205,5 +205,57 @@ class Cliente {
         $resultado = $stmt->fetch(PDO::FETCH_ASSOC);
         return $resultado ? (int)$resultado["total"] : 0;
     }
+
+    public function contarFiltrados($busqueda = "")
+{
+    $sql = "SELECT COUNT(*) AS total FROM " . $this->tabla;
+    $params = [];
+
+    if (!empty($busqueda)) {
+        $sql .= " WHERE nombre LIKE :busqueda
+                  OR telefono LIKE :busqueda
+                  OR email LIKE :busqueda";
+        $params[":busqueda"] = "%" . trim($busqueda) . "%";
+    }
+
+    $stmt = $this->conexion->prepare($sql);
+
+    foreach ($params as $clave => $valor) {
+        $stmt->bindValue($clave, $valor, PDO::PARAM_STR);
+    }
+
+    $stmt->execute();
+    $resultado = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    return $resultado ? (int)$resultado["total"] : 0;
+}
+
+public function obtenerPaginados($busqueda = "", $limit = 10, $offset = 0)
+{
+    $sql = "SELECT * FROM " . $this->tabla;
+    $params = [];
+
+    if (!empty($busqueda)) {
+        $sql .= " WHERE nombre LIKE :busqueda
+                  OR telefono LIKE :busqueda
+                  OR email LIKE :busqueda";
+        $params[":busqueda"] = "%" . trim($busqueda) . "%";
+    }
+
+    $sql .= " ORDER BY id_cliente DESC
+              LIMIT :limit OFFSET :offset";
+
+    $stmt = $this->conexion->prepare($sql);
+
+    foreach ($params as $clave => $valor) {
+        $stmt->bindValue($clave, $valor, PDO::PARAM_STR);
+    }
+
+    $stmt->bindValue(":limit", (int)$limit, PDO::PARAM_INT);
+    $stmt->bindValue(":offset", (int)$offset, PDO::PARAM_INT);
+
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 }
 ?>
