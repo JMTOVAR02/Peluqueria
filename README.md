@@ -48,7 +48,7 @@ peluqueria-app/
 │   └── js/
 │
 ├── config/
-│   └── database.php
+│   └── database.example.php
 │
 ├── controllers/
 │
@@ -135,7 +135,13 @@ Abre phpMyAdmin en el navegador:
 http://localhost/phpmyadmin
 ```
 
-Importa el archivo:
+Crea una base de datos llamada:
+
+```text
+peluqueria_db
+```
+
+Después importa el archivo:
 
 ```text
 database/peluqueria.sql
@@ -143,21 +149,29 @@ database/peluqueria.sql
 
 ### 4. Configurar la conexión
 
-Revisa el archivo:
+Utiliza el archivo de ejemplo:
+
+```text
+config/database.example.php
+```
+
+y crea un archivo local llamado:
 
 ```text
 config/database.php
 ```
 
-y asegúrate de que los datos de conexión coincidan con tu configuración local.
+con los datos de tu entorno local.
 
 Ejemplo habitual en XAMPP:
 
 ```php
+<?php
 $host = "localhost";
-$dbname = "peluqueria_app";
+$dbname = "peluqueria_db";
 $username = "root";
 $password = "";
+?>
 ```
 
 ### 5. Ejecutar el proyecto
@@ -170,14 +184,16 @@ http://localhost/peluqueria-app
 
 ---
 
-## Usuario de prueba
+## Acceso de prueba
 
-Si el archivo SQL incluye datos iniciales, el acceso de administrador por defecto es:
+Para probar la aplicación se puede utilizar el siguiente usuario administrador:
 
-- **Correo:** `admin@peluqueria.com`
-- **Contraseña:** `admin123`
+Correo: admin@peluqueria.com
+Contraseña: 123456
 
-Si no aparece, se debe crear manualmente en la base de datos o importar un SQL que ya incluya ese registro.
+--Usuario cliente
+correo: marga@gmail.com
+contraseña: 123456
 
 ---
 
