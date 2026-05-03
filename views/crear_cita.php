@@ -14,18 +14,14 @@ $servicioModel = new Servicio($conexion);
 $esAdmin = $_SESSION["rol"] === "admin";
 $esCliente = $_SESSION["rol"] === "cliente";
 
-$empleadoPreseleccionado = $_GET["id_empleado"] ?? "";
-$fechaPreseleccionada = $_GET["fecha"] ?? "";
-$horaPreseleccionada = $_GET["hora"] ?? "";
-
-$valorEmpleado = $citaEditar["id_empleado"] ?? $empleadoPreseleccionado;
-$valorFecha = $citaEditar["fecha"] ?? $fechaPreseleccionada;
-$valorHora = isset($citaEditar["hora"]) ? substr($citaEditar["hora"], 0, 5) : $horaPreseleccionada;
-
 if (!$esAdmin && !$esCliente) {
     header("Location: dashboard.php?error=No tienes permisos para gestionar citas");
     exit;
 }
+
+$empleadoPreseleccionado = $_GET["id_empleado"] ?? "";
+$fechaPreseleccionada = $_GET["fecha"] ?? "";
+$horaPreseleccionada = $_GET["hora"] ?? "";
 
 $clienteActual = null;
 
@@ -57,8 +53,19 @@ if (isset($_GET["editar"]) && !empty($_GET["editar"])) {
         exit;
     }
 
+    $timestampCitaEditar = strtotime($citaEditar["fecha"] . " " . substr($citaEditar["hora"], 0, 5));
+
+    if ($timestampCitaEditar < time()) {
+        header("Location: citas.php?error=No se puede editar una cita pasada");
+        exit;
+    }
+
     $clienteDeLaCita = $clienteModel->obtenerPorId((int)$citaEditar["id_cliente"]);
 }
+
+$valorEmpleado = $citaEditar["id_empleado"] ?? $empleadoPreseleccionado;
+$valorFecha = $citaEditar["fecha"] ?? $fechaPreseleccionada;
+$valorHora = isset($citaEditar["hora"]) ? substr($citaEditar["hora"], 0, 5) : $horaPreseleccionada;
 
 $error = $_GET["error"] ?? "";
 
@@ -88,7 +95,40 @@ if ($citaEditar && $clienteDeLaCita) {
     <title><?php echo $citaEditar ? "Editar cita" : "Nueva cita"; ?> - Peluquería App</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/styles.css">
+
     <style>
+        body {
+            background-color: #f5f6f8;
+            overflow-x: hidden;
+        }
+
+        .page-section {
+            padding-top: 2rem;
+            padding-bottom: 2.5rem;
+        }
+
+        .page-title {
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        .app-card {
+            border: 0;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+        }
+
+        .app-card .card-body {
+            padding: 1.5rem;
+        }
+
+        .navbar-brand img {
+            height: 50px;
+            width: auto;
+            display: block;
+        }
+
         .sugerencias-box {
             position: relative;
         }
@@ -99,7 +139,7 @@ if ($citaEditar && $clienteDeLaCita) {
             z-index: 1000;
             background: #fff;
             border: 1px solid #ddd;
-            border-radius: 0.5rem;
+            border-radius: 0.75rem;
             box-shadow: 0 0.5rem 1rem rgba(0,0,0,.08);
             margin-top: 0.25rem;
             max-height: 220px;
@@ -124,26 +164,76 @@ if ($citaEditar && $clienteDeLaCita) {
         .cliente-seleccionado {
             font-size: 0.9rem;
         }
+
+        @media (max-width: 991.98px) {
+            .navbar-brand img {
+                height: 44px;
+            }
+
+            .navbar-collapse {
+                margin-top: 1rem;
+            }
+
+            .navbar-actions {
+                width: 100%;
+                display: flex;
+                flex-direction: column;
+                gap: .75rem;
+            }
+
+            .navbar-actions .btn {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            .page-section {
+                padding-top: 1.5rem;
+            }
+
+            .app-card .card-body {
+                padding: 1.25rem;
+            }
+
+            .form-actions {
+                display: flex;
+                flex-direction: column;
+                gap: .5rem;
+            }
+
+            .form-actions .btn {
+                width: 100%;
+            }
+        }
     </style>
 </head>
 <body class="bg-light">
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container">
-        <a class="navbar-brand" href="dashboard.php">Peluquería App</a>
-        <div class="ms-auto d-flex gap-2">
-            <a href="citas.php" class="btn btn-outline-light btn-sm">Volver a citas</a>
-            <a href="../logout.php" class="btn btn-outline-light btn-sm">Cerrar sesión</a>
+        <a class="navbar-brand" href="dashboard.php" style="padding: 0; margin: 0;">
+            <img src="../assets/img/logo.png" alt="Logo Peluquería App">
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCrearCita" aria-controls="navbarCrearCita" aria-expanded="false" aria-label="Mostrar navegación">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarCrearCita">
+            <div class="ms-auto d-flex gap-2 navbar-actions">
+                <a href="citas.php" class="btn btn-outline-light btn-sm">Volver a citas</a>
+                <a href="../logout.php" class="btn btn-outline-light btn-sm">Cerrar sesión</a>
+            </div>
         </div>
     </div>
 </nav>
 
-<div class="container py-5">
+<div class="container page-section">
     <div class="row justify-content-center">
-        <div class="col-lg-9">
-            <div class="card shadow rounded-4">
-                <div class="card-body p-4">
-                    <h1 class="mb-4"><?php echo $citaEditar ? "Editar cita" : "Nueva cita"; ?></h1>
+        <div class="col-12 col-lg-9">
+            <div class="card app-card">
+                <div class="card-body">
+                    <h1 class="page-title"><?php echo $citaEditar ? "Editar cita" : "Nueva cita"; ?></h1>
 
                     <?php if (!empty($error)): ?>
                         <div class="alert alert-danger"><?php echo htmlspecialchars($error); ?></div>
@@ -164,7 +254,7 @@ if ($citaEditar && $clienteDeLaCita) {
                             <input type="hidden" name="id_cliente_existente" id="id_cliente_existente" value="<?php echo htmlspecialchars($idClienteExistente); ?>">
 
                             <div class="row g-3">
-                                <div class="col-md-6">
+                                <div class="col-12 col-md-6">
                                     <label class="form-label">Nombre y apellidos</label>
                                     <div class="sugerencias-box">
                                         <input
@@ -181,7 +271,7 @@ if ($citaEditar && $clienteDeLaCita) {
                                     <div id="cliente_seleccionado_info" class="cliente-seleccionado text-success mt-2"></div>
                                 </div>
 
-                                <div class="col-md-3">
+                                <div class="col-12 col-md-3">
                                     <label class="form-label">Teléfono</label>
                                     <input
                                         type="text"
@@ -192,7 +282,7 @@ if ($citaEditar && $clienteDeLaCita) {
                                     >
                                 </div>
 
-                                <div class="col-md-3">
+                                <div class="col-12 col-md-3">
                                     <label class="form-label">Correo electrónico</label>
                                     <input
                                         type="email"
@@ -203,21 +293,22 @@ if ($citaEditar && $clienteDeLaCita) {
                                     >
                                 </div>
 
-                                <div class="col-md-6">
+                                <div class="col-12 col-md-6">
                                     <label class="form-label">Empleado</label>
                                     <select name="id_empleado" class="form-select" required>
                                         <option value="">Selecciona un empleado</option>
                                         <?php foreach ($empleados as $empleado): ?>
                                             <option
                                                 value="<?php echo $empleado["id_empleado"]; ?>"
-                                                <?php echo ($valorEmpleado == $empleado["id_empleado"]) ? "selected" : ""; ?>                                            >
+                                                <?php echo ($valorEmpleado == $empleado["id_empleado"]) ? "selected" : ""; ?>
+                                            >
                                                 <?php echo htmlspecialchars($empleado["nombre"]); ?>
                                             </option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
 
-                                <div class="col-md-6">
+                                <div class="col-12 col-md-6">
                                     <label class="form-label">Servicio</label>
                                     <select name="id_servicio" class="form-select" required>
                                         <option value="">Selecciona un servicio</option>
@@ -232,17 +323,18 @@ if ($citaEditar && $clienteDeLaCita) {
                                     </select>
                                 </div>
 
-                                <div class="col-md-4">
+                                <div class="col-12 col-md-4">
                                     <label class="form-label">Fecha</label>
                                     <input
                                         type="date"
                                         name="fecha"
                                         class="form-control"
                                         required
-                                        value="<?php echo htmlspecialchars($valorFecha); ?>"                                    >
+                                        value="<?php echo htmlspecialchars($valorFecha); ?>"
+                                    >
                                 </div>
 
-                                <div class="col-md-4">
+                                <div class="col-12 col-md-4">
                                     <label class="form-label">Hora</label>
                                     <input
                                         type="time"
@@ -255,7 +347,7 @@ if ($citaEditar && $clienteDeLaCita) {
                                 </div>
 
                                 <?php if ($esAdmin): ?>
-                                    <div class="col-md-4">
+                                    <div class="col-12 col-md-4">
                                         <label class="form-label">Estado</label>
                                         <select name="estado" class="form-select" required>
                                             <option value="pendiente" <?php echo (($citaEditar["estado"] ?? "pendiente") === "pendiente") ? "selected" : ""; ?>>Pendiente</option>
@@ -266,7 +358,7 @@ if ($citaEditar && $clienteDeLaCita) {
                                 <?php endif; ?>
                             </div>
 
-                            <div class="d-flex gap-2 mt-4">
+                            <div class="form-actions d-flex gap-2 mt-4">
                                 <button type="submit" class="btn btn-dark">
                                     <?php echo $citaEditar ? "Actualizar cita" : "Guardar cita"; ?>
                                 </button>
@@ -364,5 +456,10 @@ if (idClienteInput.value) {
 }
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
-</html>
+</html>" expert_analysis to=python.exec code="""
+from pathlib import Path
+text = Path('/mnt/data').exists()
+print('ok')
+"""

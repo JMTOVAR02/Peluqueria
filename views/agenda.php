@@ -53,6 +53,7 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
 
 $fechaAnterior = date("Y-m-d", strtotime($fecha . " -1 day"));
 $fechaSiguiente = date("Y-m-d", strtotime($fecha . " +1 day"));
+$ahoraTimestamp = time();
 
 $agendaModel = new Agenda($conexion);
 $empleadoModel = new Empleado($conexion);
@@ -77,12 +78,71 @@ $error = $_GET["error"] ?? "";
     <title>Agenda diaria - Peluquería App</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/styles.css">
+
     <style>
+        body {
+            background-color: #f5f6f8;
+            overflow-x: hidden;
+        }
+
+        .agenda-page {
+            padding-top: 2rem;
+            padding-bottom: 2.5rem;
+        }
+
+        .agenda-title {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 700;
+            margin-bottom: .5rem;
+        }
+
+        .agenda-subtitle {
+            color: #6c757d;
+            margin-bottom: 0;
+            font-size: clamp(.95rem, 2vw, 1.05rem);
+        }
+
+        .agenda-card {
+            border: 0;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+        }
+
+        .agenda-card .card-body {
+            padding: 1.5rem;
+        }
+
+        .navbar-brand img {
+            height: 50px;
+            width: auto;
+            display: block;
+        }
+
+        .navbar-actions {
+            align-items: center;
+        }
+
+        .agenda-header-wrap {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .agenda-date-controls {
+            display: flex;
+            gap: .75rem;
+            align-items: center;
+            flex-wrap: nowrap;
+        }
+
         .selector-fecha {
             position: relative;
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            width: 520px;
             min-width: 520px;
             height: 54px;
             padding: 0 20px;
@@ -99,6 +159,7 @@ $error = $_GET["error"] ?? "";
             color: #212529;
             pointer-events: none;
             text-align: center;
+            width: 100%;
             z-index: 1;
         }
 
@@ -114,6 +175,17 @@ $error = $_GET["error"] ?? "";
             background: transparent;
         }
 
+        .btn-dia-nav {
+            width: 58px;
+            height: 54px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
         .sugerencias-box {
             position: relative;
         }
@@ -124,7 +196,7 @@ $error = $_GET["error"] ?? "";
             z-index: 2000;
             background: #fff;
             border: 1px solid #ddd;
-            border-radius: 0.5rem;
+            border-radius: 0.75rem;
             box-shadow: 0 0.5rem 1rem rgba(0,0,0,.08);
             margin-top: 0.25rem;
             max-height: 220px;
@@ -146,15 +218,141 @@ $error = $_GET["error"] ?? "";
             background: #f8f9fa;
         }
 
-        @media (max-width: 768px) {
+        .resumen-card h3 {
+            margin-bottom: 0;
+            font-size: clamp(1.8rem, 4vw, 2.6rem);
+            font-weight: 700;
+        }
+
+        .table td,
+        .table th {
+            vertical-align: middle;
+        }
+
+        .acciones-cita {
+            display: flex;
+            gap: .5rem;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .huecos-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem;
+        }
+
+        .modal-content {
+            border-radius: 1.25rem;
+            border: 0;
+        }
+
+        .fila-cita-pasada {
+            background-color: #f1f3f5;
+        }
+
+        .fila-cita-pasada td {
+            color: #6c757d;
+        }
+
+        .badge-finalizada {
+            background-color: #6c757d;
+            color: #fff;
+        }
+
+        @media (max-width: 991.98px) {
+            .navbar-brand img {
+                height: 44px;
+            }
+
+            .navbar-collapse {
+                margin-top: 1rem;
+            }
+
+            .navbar-actions {
+                width: 100%;
+                display: flex;
+                flex-direction: column;
+                gap: .75rem;
+            }
+
+            .navbar-actions .btn {
+                width: 100%;
+            }
+
             .selector-fecha {
-                min-width: 260px;
+                width: 420px;
+                min-width: 420px;
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            .agenda-page {
+                padding-top: 1.5rem;
+            }
+
+            .agenda-card .card-body {
+                padding: 1.25rem;
+            }
+
+            .agenda-header-wrap {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 1rem;
+            }
+
+            .agenda-date-controls {
+                flex-direction: column;
+                align-items: stretch;
+                width: 100%;
+            }
+
+            .selector-fecha {
+                width: 100%;
+                min-width: 100%;
                 height: 48px;
                 padding: 0 14px;
             }
 
             .selector-fecha-texto {
                 font-size: 1rem;
+            }
+
+            .btn-dia-nav {
+                width: 100%;
+                height: 48px;
+                font-size: 1rem;
+            }
+
+            .acciones-cita {
+                justify-content: flex-start;
+            }
+
+            .huecos-wrap .btn {
+                flex: 1 1 calc(50% - .5rem);
+            }
+
+            .modal-dialog {
+                margin: .75rem;
+            }
+
+            .modal-footer {
+                flex-direction: column;
+            }
+
+            .modal-footer .btn,
+            .modal-footer a {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .huecos-wrap .btn {
+                flex: 1 1 100%;
+            }
+
+            .table-responsive {
+                border-radius: 1rem;
             }
         }
     </style>
@@ -163,16 +361,25 @@ $error = $_GET["error"] ?? "";
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container">
-        <a class="navbar-brand" href="dashboard.php">Peluquería App</a>
-        <div class="ms-auto d-flex gap-2">
-            <a href="dashboard.php" class="btn btn-outline-light btn-sm">Dashboard</a>
-            <button type="button" class="btn btn-light btn-sm" id="btnNuevaCitaGeneral">Nueva cita</button>
-            <a href="../logout.php" class="btn btn-outline-light btn-sm">Cerrar sesión</a>
+        <a class="navbar-brand" href="dashboard.php" style="padding: 0; margin: 0;">
+          <img src="../assets/img/logo.png" alt="Logo Peluquería App">
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarAgenda" aria-controls="navbarAgenda" aria-expanded="false" aria-label="Mostrar navegación">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarAgenda">
+            <div class="ms-auto d-flex gap-2 navbar-actions">
+                <a href="dashboard.php" class="btn btn-outline-light btn-sm">Dashboard</a>
+                <button type="button" class="btn btn-light btn-sm" id="btnNuevaCitaGeneral">Nueva cita</button>
+                <a href="../logout.php" class="btn btn-outline-light btn-sm">Cerrar sesión</a>
+            </div>
         </div>
     </div>
 </nav>
 
-<div class="container py-5">
+<div class="container agenda-page">
     <?php if (!empty($error)): ?>
         <div class="alert alert-danger"><?php echo htmlspecialchars($error); ?></div>
     <?php endif; ?>
@@ -181,43 +388,47 @@ $error = $_GET["error"] ?? "";
         <div class="alert alert-success"><?php echo htmlspecialchars($success); ?></div>
     <?php endif; ?>
 
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-        <div>
-            <h1 class="mb-1">Agenda diaria</h1>
-            <p class="text-muted mb-0">Visualiza citas y huecos disponibles por profesional</p>
-        </div>
-
-        <div class="d-flex gap-2 align-items-center">
-            <a href="?fecha=<?php echo $fechaAnterior; ?>" class="btn btn-outline-dark">←</a>
-
-            <form method="GET" class="m-0">
-                <div class="selector-fecha" id="selectorFechaVisual">
-                    <span class="selector-fecha-texto">
-                        <?php echo htmlspecialchars(formatearFechaLarga($fecha)); ?>
-                    </span>
-
-                    <input
-                        type="date"
-                        name="fecha"
-                        id="fechaAgendaVisible"
-                        class="selector-fecha-input"
-                        value="<?php echo htmlspecialchars($fecha); ?>"
-                        onchange="this.form.submit();"
-                        aria-label="Seleccionar fecha"
-                    >
+    <div class="agenda-card mb-4">
+        <div class="card-body">
+            <div class="agenda-header-wrap">
+                <div>
+                    <h1 class="agenda-title">Agenda diaria</h1>
+                    <p class="agenda-subtitle">Visualiza citas y huecos disponibles por profesional</p>
                 </div>
-            </form>
 
-            <a href="?fecha=<?php echo $fechaSiguiente; ?>" class="btn btn-outline-dark">→</a>
+                <div class="agenda-date-controls">
+                    <a href="?fecha=<?php echo $fechaAnterior; ?>" class="btn btn-outline-dark btn-dia-nav" aria-label="Día anterior">←</a>
+
+                    <form method="GET" class="m-0">
+                        <div class="selector-fecha" id="selectorFechaVisual">
+                            <span class="selector-fecha-texto">
+                                <?php echo htmlspecialchars(formatearFechaLarga($fecha)); ?>
+                            </span>
+
+                            <input
+                                type="date"
+                                name="fecha"
+                                id="fechaAgendaVisible"
+                                class="selector-fecha-input"
+                                value="<?php echo htmlspecialchars($fecha); ?>"
+                                onchange="this.form.submit();"
+                                aria-label="Seleccionar fecha"
+                            >
+                        </div>
+                    </form>
+
+                    <a href="?fecha=<?php echo $fechaSiguiente; ?>" class="btn btn-outline-dark btn-dia-nav" aria-label="Día siguiente">→</a>
+                </div>
+            </div>
         </div>
     </div>
 
     <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="col-12 col-md-4">
+            <div class="card agenda-card resumen-card h-100">
                 <div class="card-body">
                     <small class="text-muted d-block">Total citas del día</small>
-                    <h3 class="mb-0"><?php echo $totalCitasDia; ?></h3>
+                    <h3><?php echo $totalCitasDia; ?></h3>
                 </div>
             </div>
         </div>
@@ -227,8 +438,8 @@ $error = $_GET["error"] ?? "";
         <?php foreach ($agendaDia as $index => $empleado): ?>
             <?php $collapseId = "agendaEmpleado" . $empleado["id_empleado"]; ?>
 
-            <div class="card border-0 shadow-sm rounded-4 mb-3">
-                <div class="card-body p-4">
+            <div class="card agenda-card mb-3">
+                <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
                         <div>
                             <h4 class="mb-2"><?php echo htmlspecialchars($empleado["empleado_nombre"]); ?></h4>
@@ -255,7 +466,7 @@ $error = $_GET["error"] ?? "";
 
                     <div class="collapse <?php echo $index === 0 ? "show" : ""; ?> mt-4" id="<?php echo $collapseId; ?>">
                         <div class="row g-4">
-                            <div class="col-lg-7">
+                            <div class="col-12 col-lg-7">
                                 <h5 class="mb-3">Citas del día</h5>
 
                                 <?php if (empty($empleado["citas"])): ?>
@@ -274,12 +485,19 @@ $error = $_GET["error"] ?? "";
                                             </thead>
                                             <tbody>
                                                 <?php foreach ($empleado["citas"] as $cita): ?>
-                                                    <tr>
-                                                        <td><?php echo htmlspecialchars(substr($cita["hora"], 0, 5)); ?></td>
+                                                    <?php
+                                                        $horaCita = substr($cita["hora"], 0, 5);
+                                                        $timestampCita = strtotime($cita["fecha"] . " " . $horaCita);
+                                                        $esPasada = $timestampCita < $ahoraTimestamp;
+                                                    ?>
+                                                    <tr class="<?php echo $esPasada ? 'fila-cita-pasada' : ''; ?>">
+                                                        <td><?php echo htmlspecialchars($horaCita); ?></td>
                                                         <td><?php echo htmlspecialchars($cita["cliente_nombre"]); ?></td>
                                                         <td><?php echo htmlspecialchars($cita["servicio_nombre"]); ?></td>
                                                         <td>
-                                                            <?php if ($cita["estado"] === "pendiente"): ?>
+                                                            <?php if ($esPasada): ?>
+                                                                <span class="badge badge-finalizada">Finalizada</span>
+                                                            <?php elseif ($cita["estado"] === "pendiente"): ?>
                                                                 <span class="badge bg-warning text-dark">Pendiente</span>
                                                             <?php elseif ($cita["estado"] === "confirmada"): ?>
                                                                 <span class="badge bg-success">Confirmada</span>
@@ -288,33 +506,40 @@ $error = $_GET["error"] ?? "";
                                                             <?php endif; ?>
                                                         </td>
                                                         <td class="text-end">
-                                                            <button
-                                                                type="button"
-                                                                class="btn btn-sm btn-primary btn-editar-cita"
-                                                                data-id-cita="<?php echo $cita["id_cita"]; ?>"
-                                                                data-id-cliente="<?php echo $cita["id_cliente"]; ?>"
-                                                                data-nombre-cliente="<?php echo htmlspecialchars($cita["cliente_nombre"], ENT_QUOTES); ?>"
-                                                                data-telefono-cliente="<?php echo htmlspecialchars($cita["cliente_telefono"] ?? "", ENT_QUOTES); ?>"
-                                                                data-email-cliente="<?php echo htmlspecialchars($cita["cliente_email"] ?? "", ENT_QUOTES); ?>"
-                                                                data-id-empleado="<?php echo $cita["id_empleado"]; ?>"
-                                                                data-id-servicio="<?php echo $cita["id_servicio"]; ?>"
-                                                                data-fecha="<?php echo htmlspecialchars($cita["fecha"]); ?>"
-                                                                data-hora="<?php echo htmlspecialchars(substr($cita["hora"], 0, 5)); ?>"
-                                                                data-estado="<?php echo htmlspecialchars($cita["estado"]); ?>"
-                                                            >
-                                                                Editar
-                                                            </button>
+                                                            <div class="acciones-cita">
+                                                                <?php if (!$esPasada): ?>
+                                                                    <button
+                                                                        type="button"
+                                                                        class="btn btn-sm btn-primary btn-editar-cita"
+                                                                        data-id-cita="<?php echo $cita["id_cita"]; ?>"
+                                                                        data-id-cliente="<?php echo $cita["id_cliente"]; ?>"
+                                                                        data-nombre-cliente="<?php echo htmlspecialchars($cita["cliente_nombre"], ENT_QUOTES); ?>"
+                                                                        data-telefono-cliente="<?php echo htmlspecialchars($cita["cliente_telefono"] ?? "", ENT_QUOTES); ?>"
+                                                                        data-email-cliente="<?php echo htmlspecialchars($cita["cliente_email"] ?? "", ENT_QUOTES); ?>"
+                                                                        data-id-empleado="<?php echo $cita["id_empleado"]; ?>"
+                                                                        data-id-servicio="<?php echo $cita["id_servicio"]; ?>"
+                                                                        data-fecha="<?php echo htmlspecialchars($cita["fecha"]); ?>"
+                                                                        data-hora="<?php echo htmlspecialchars($horaCita); ?>"
+                                                                        data-estado="<?php echo htmlspecialchars($cita["estado"]); ?>"
+                                                                    >
+                                                                        Editar
+                                                                    </button>
 
-                                                            <button
-                                                            type="button"
-                                                            class="btn btn-sm btn-danger btn-eliminar-cita"
-                                                            data-id-cita="<?php echo $cita["id_cita"]; ?>"
-                                                            data-fecha="<?php echo htmlspecialchars($fecha); ?>"
-                                                            data-cliente="<?php echo htmlspecialchars($cita["cliente_nombre"], ENT_QUOTES); ?>"
-                                                            data-hora="<?php echo htmlspecialchars(substr($cita["hora"], 0, 5)); ?>"
-                                                        >
-                                                            Eliminar
-                                                        </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        class="btn btn-sm btn-danger btn-eliminar-cita"
+                                                                        data-id-cita="<?php echo $cita["id_cita"]; ?>"
+                                                                        data-fecha="<?php echo htmlspecialchars($fecha); ?>"
+                                                                        data-cliente="<?php echo htmlspecialchars($cita["cliente_nombre"], ENT_QUOTES); ?>"
+                                                                        data-hora="<?php echo htmlspecialchars($horaCita); ?>"
+                                                                    >
+                                                                        Eliminar
+                                                                    </button>
+                                                                <?php else: ?>
+                                                                    <span class="badge bg-secondary">No editable</span>
+                                                                    <span class="badge bg-secondary">No eliminable</span>
+                                                                <?php endif; ?>
+                                                            </div>
                                                         </td>
                                                     </tr>
                                                 <?php endforeach; ?>
@@ -324,23 +549,37 @@ $error = $_GET["error"] ?? "";
                                 <?php endif; ?>
                             </div>
 
-                            <div class="col-lg-5">
+                            <div class="col-12 col-lg-5">
                                 <h5 class="mb-3">Huecos disponibles</h5>
 
                                 <?php if (empty($empleado["huecos_disponibles"])): ?>
                                     <div class="alert alert-secondary mb-0">No hay huecos libres disponibles.</div>
                                 <?php else: ?>
-                                    <div class="d-flex flex-wrap gap-2">
+                                    <div class="huecos-wrap">
                                         <?php foreach ($empleado["huecos_disponibles"] as $hueco): ?>
-                                            <button
-                                                type="button"
-                                                class="btn btn-outline-success btn-sm btn-crear-cita"
-                                                data-id-empleado="<?php echo $empleado["id_empleado"]; ?>"
-                                                data-fecha="<?php echo htmlspecialchars($fecha); ?>"
-                                                data-hora="<?php echo htmlspecialchars($hueco); ?>"
-                                            >
-                                                <?php echo htmlspecialchars($hueco); ?>
-                                            </button>
+                                            <?php
+                                                $timestampHueco = strtotime($fecha . " " . $hueco);
+                                                $huecoPasado = $timestampHueco < $ahoraTimestamp;
+                                            ?>
+                                            <?php if ($huecoPasado): ?>
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-outline-secondary btn-sm"
+                                                    disabled
+                                                >
+                                                    <?php echo htmlspecialchars($hueco); ?>
+                                                </button>
+                                            <?php else: ?>
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-outline-success btn-sm btn-crear-cita"
+                                                    data-id-empleado="<?php echo $empleado["id_empleado"]; ?>"
+                                                    data-fecha="<?php echo htmlspecialchars($fecha); ?>"
+                                                    data-hora="<?php echo htmlspecialchars($hueco); ?>"
+                                                >
+                                                    <?php echo htmlspecialchars($hueco); ?>
+                                                </button>
+                                            <?php endif; ?>
                                         <?php endforeach; ?>
                                     </div>
                                 <?php endif; ?>
@@ -352,15 +591,15 @@ $error = $_GET["error"] ?? "";
         <?php endforeach; ?>
     </div>
 
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-body p-4">
+    <div class="card agenda-card">
+        <div class="card-body">
             <h3 class="mb-4">Resumen del día</h3>
 
             <?php if (empty($resumenDia)): ?>
                 <div class="alert alert-info mb-0">No hay citas registradas para este día.</div>
             <?php else: ?>
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle">
+                    <table class="table table-hover align-middle mb-0">
                         <thead>
                             <tr>
                                 <th>Hora</th>
@@ -414,7 +653,7 @@ $error = $_GET["error"] ?? "";
                     <input type="hidden" name="id_cliente_existente" id="modal_id_cliente_existente" value="">
 
                     <div class="row g-3">
-                        <div class="col-md-6">
+                        <div class="col-12 col-md-6">
                             <label class="form-label">Nombre y apellidos</label>
                             <div class="sugerencias-box">
                                 <input type="text" name="nombre_cliente" id="modal_nombre_cliente" class="form-control" required>
@@ -422,17 +661,17 @@ $error = $_GET["error"] ?? "";
                             </div>
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-12 col-md-3">
                             <label class="form-label">Teléfono</label>
                             <input type="text" name="telefono_cliente" id="modal_telefono_cliente" class="form-control">
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-12 col-md-3">
                             <label class="form-label">Correo electrónico</label>
                             <input type="email" name="email_cliente" id="modal_email_cliente" class="form-control">
                         </div>
 
-                        <div class="col-md-4">
+                        <div class="col-12 col-md-4">
                             <label class="form-label">Empleado</label>
                             <select name="id_empleado" id="modal_id_empleado" class="form-select" required>
                                 <option value="">Selecciona un empleado</option>
@@ -444,7 +683,7 @@ $error = $_GET["error"] ?? "";
                             </select>
                         </div>
 
-                        <div class="col-md-4">
+                        <div class="col-12 col-md-4">
                             <label class="form-label">Servicio</label>
                             <select name="id_servicio" id="modal_id_servicio" class="form-select" required>
                                 <option value="">Selecciona un servicio</option>
@@ -456,17 +695,17 @@ $error = $_GET["error"] ?? "";
                             </select>
                         </div>
 
-                        <div class="col-md-2">
+                        <div class="col-12 col-md-2">
                             <label class="form-label">Fecha</label>
                             <input type="date" name="fecha" id="modal_fecha" class="form-control" required>
                         </div>
 
-                        <div class="col-md-2">
+                        <div class="col-12 col-md-2">
                             <label class="form-label">Hora</label>
                             <input type="time" name="hora" id="modal_hora" class="form-control" step="900" required>
                         </div>
 
-                        <div class="col-md-4">
+                        <div class="col-12 col-md-4">
                             <label class="form-label">Estado</label>
                             <select name="estado" id="modal_estado" class="form-select" required>
                                 <option value="pendiente">Pendiente</option>
@@ -477,7 +716,7 @@ $error = $_GET["error"] ?? "";
                     </div>
                 </div>
 
-                <div class="modal-footer">
+                <div class="modal-footer d-flex flex-column flex-sm-row gap-2">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-dark">Guardar cita</button>
                 </div>
@@ -485,6 +724,7 @@ $error = $_GET["error"] ?? "";
         </div>
     </div>
 </div>
+
 <!-- Modal Eliminar -->
 <div class="modal fade" id="modalEliminarCita" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -502,7 +742,7 @@ $error = $_GET["error"] ?? "";
                 </div>
             </div>
 
-            <div class="modal-footer">
+            <div class="modal-footer d-flex flex-column flex-sm-row gap-2">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                 <a href="#" id="btnConfirmarEliminarCita" class="btn btn-danger">Sí, eliminar</a>
             </div>
@@ -514,7 +754,6 @@ $error = $_GET["error"] ?? "";
 document.addEventListener("DOMContentLoaded", function () {
     const selectorFecha = document.getElementById("selectorFechaVisual");
     const inputFecha = document.getElementById("fechaAgendaVisible");
-    
 
     if (selectorFecha && inputFecha) {
         selectorFecha.addEventListener("click", function () {
@@ -545,27 +784,27 @@ document.addEventListener("DOMContentLoaded", function () {
     const sugerenciasBox = document.getElementById("modal_sugerencias_clientes");
     const btnNuevaCitaGeneral = document.getElementById("btnNuevaCitaGeneral");
     const modalEliminarElement = document.getElementById("modalEliminarCita");
-const modalEliminar = new bootstrap.Modal(modalEliminarElement);
+    const modalEliminar = new bootstrap.Modal(modalEliminarElement);
 
-const eliminarCliente = document.getElementById("eliminar_cliente");
-const eliminarHora = document.getElementById("eliminar_hora");
-const btnConfirmarEliminar = document.getElementById("btnConfirmarEliminarCita");
+    const eliminarCliente = document.getElementById("eliminar_cliente");
+    const eliminarHora = document.getElementById("eliminar_hora");
+    const btnConfirmarEliminar = document.getElementById("btnConfirmarEliminarCita");
 
-document.querySelectorAll(".btn-eliminar-cita").forEach(btn => {
-    btn.addEventListener("click", function () {
-        const idCita = this.dataset.idCita;
-        const fecha = this.dataset.fecha;
-        const cliente = this.dataset.cliente;
-        const hora = this.dataset.hora;
+    document.querySelectorAll(".btn-eliminar-cita").forEach(btn => {
+        btn.addEventListener("click", function () {
+            const idCita = this.dataset.idCita;
+            const fecha = this.dataset.fecha;
+            const cliente = this.dataset.cliente;
+            const hora = this.dataset.hora;
 
-        eliminarCliente.textContent = cliente || "-";
-        eliminarHora.textContent = hora || "-";
+            eliminarCliente.textContent = cliente || "-";
+            eliminarHora.textContent = hora || "-";
 
-        btnConfirmarEliminar.href = `../controllers/CitasController.php?accion=eliminar&id=${encodeURIComponent(idCita)}&origin=agenda&fecha=${encodeURIComponent(fecha)}`;
+            btnConfirmarEliminar.href = `../controllers/CitasController.php?accion=eliminar&id=${encodeURIComponent(idCita)}&origin=agenda&fecha=${encodeURIComponent(fecha)}`;
 
-        modalEliminar.show();
+            modalEliminar.show();
+        });
     });
-}); 
 
     function limpiarFormularioModal() {
         accionInput.value = "crear";

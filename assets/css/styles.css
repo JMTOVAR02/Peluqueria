@@ -1,5 +1,6 @@
 body {
     font-family: Arial, sans-serif;
+    background-color: #f3f4f6;
 }
 
 .card {
@@ -8,4 +9,43 @@ body {
 
 h1, h2, h5 {
     color: #222;
+}
+
+
+
+.app-navbar {
+    background: linear-gradient(90deg, #111827, #1f2937);
+    min-height: 82px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    border-bottom: 2px solid #60a5fa;
+}
+
+.btn-app-primary {
+    background-color: #3b82f6;
+    color: #fff;
+    border: 1px solid #3b82f6;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-weight: 600;
+}
+
+.btn-app-primary:hover {
+    background-color: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+}
+
+.btn-app-outline {
+    background-color: transparent;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-weight: 600;
+}
+
+.btn-app-outline:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    border-color: #fff;
 }

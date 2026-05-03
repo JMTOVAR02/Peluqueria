@@ -45,23 +45,112 @@ $success = $_GET["success"] ?? "";
     <title>Crear usuario para cliente</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/styles.css">
+
+    <style>
+        body {
+            background-color: #f5f6f8;
+            overflow-x: hidden;
+        }
+
+        .page-section {
+            padding-top: 2rem;
+            padding-bottom: 2.5rem;
+        }
+
+        .app-card {
+            border: 0;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+        }
+
+        .app-card .card-body {
+            padding: 1.5rem;
+        }
+
+        .page-title {
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        .navbar-brand img {
+            height: 50px;
+            width: auto;
+            display: block;
+        }
+
+        .cliente-info p {
+            word-break: break-word;
+        }
+
+        @media (max-width: 991.98px) {
+            .navbar-brand img {
+                height: 44px;
+            }
+
+            .navbar-collapse {
+                margin-top: 1rem;
+            }
+
+            .navbar-actions {
+                width: 100%;
+                display: flex;
+                flex-direction: column;
+                gap: .75rem;
+            }
+
+            .navbar-actions .btn {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            .page-section {
+                padding-top: 1.5rem;
+                padding-bottom: 2rem;
+            }
+
+            .app-card .card-body {
+                padding: 1.25rem;
+            }
+
+            .form-actions {
+                display: flex;
+                flex-direction: column;
+                gap: .5rem;
+            }
+
+            .form-actions .btn {
+                width: 100%;
+            }
+        }
+    </style>
 </head>
 <body class="bg-light">
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container">
-        <a class="navbar-brand" href="dashboard.php">Peluquería App</a>
-        <div class="ms-auto d-flex gap-2">
-            <a href="<?php echo $cancelUrl; ?>" class="btn btn-outline-light btn-sm"><?php echo $textoVolver; ?></a>
-            <a href="../logout.php" class="btn btn-outline-light btn-sm">Cerrar sesión</a>
+        <a class="navbar-brand" href="dashboard.php" style="padding: 0; margin: 0;">
+            <img src="../assets/img/logo.png" alt="Logo Peluquería App">
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCrearUsuarioCliente" aria-controls="navbarCrearUsuarioCliente" aria-expanded="false" aria-label="Mostrar navegación">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarCrearUsuarioCliente">
+            <div class="ms-auto d-flex gap-2 navbar-actions">
+                <a href="<?php echo $cancelUrl; ?>" class="btn btn-outline-light btn-sm"><?php echo $textoVolver; ?></a>
+                <a href="../logout.php" class="btn btn-outline-light btn-sm">Cerrar sesión</a>
+            </div>
         </div>
     </div>
 </nav>
 
-<div class="container py-5">
-    <div class="card border-0 shadow-sm rounded-4 mx-auto" style="max-width: 700px;">
-        <div class="card-body p-4">
-            <h1 class="mb-4">Crear usuario para cliente</h1>
+<div class="container page-section">
+    <div class="card app-card mx-auto" style="max-width: 700px;">
+        <div class="card-body">
+            <h1 class="page-title">Crear usuario para cliente</h1>
 
             <?php if (!empty($error)): ?>
                 <div class="alert alert-danger">
@@ -75,9 +164,11 @@ $success = $_GET["success"] ?? "";
                 </div>
             <?php endif; ?>
 
-            <p class="mb-2"><strong>Cliente:</strong> <?php echo htmlspecialchars($cliente["nombre"]); ?></p>
-            <p class="mb-2"><strong>Teléfono:</strong> <?php echo htmlspecialchars($cliente["telefono"] ?: "No registrado"); ?></p>
-            <p class="mb-4"><strong>Email actual:</strong> <?php echo htmlspecialchars($cliente["email"] ?: "No registrado"); ?></p>
+            <div class="cliente-info mb-4">
+                <p class="mb-2"><strong>Cliente:</strong> <?php echo htmlspecialchars($cliente["nombre"]); ?></p>
+                <p class="mb-2"><strong>Teléfono:</strong> <?php echo htmlspecialchars($cliente["telefono"] ?: "No registrado"); ?></p>
+                <p class="mb-0"><strong>Email actual:</strong> <?php echo htmlspecialchars($cliente["email"] ?: "No registrado"); ?></p>
+            </div>
 
             <form action="../controllers/UsuariosController.php" method="POST">
                 <input type="hidden" name="accion" value="crear_usuario_cliente">
@@ -95,7 +186,7 @@ $success = $_GET["success"] ?? "";
                     <small class="text-muted">Mínimo 6 caracteres.</small>
                 </div>
 
-                <div class="d-flex gap-2 mt-4">
+                <div class="form-actions d-flex gap-2 mt-4">
                     <button type="submit" class="btn btn-dark">Crear usuario</button>
                     <a href="<?php echo $cancelUrl; ?>" class="btn btn-secondary">Cancelar</a>
                 </div>
@@ -104,5 +195,6 @@ $success = $_GET["success"] ?? "";
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

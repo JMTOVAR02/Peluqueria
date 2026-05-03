@@ -26,6 +26,16 @@ function obtenerUsuarioPorEmail($conexion, $email)
     return $stmt->fetch(PDO::FETCH_ASSOC);
 }
 
+function obtenerUsuarioPorId($conexion, $idUsuario)
+{
+    $sql = "SELECT * FROM usuarios WHERE id_usuario = :id_usuario LIMIT 1";
+    $stmt = $conexion->prepare($sql);
+    $stmt->bindValue(":id_usuario", $idUsuario, PDO::PARAM_INT);
+    $stmt->execute();
+
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
 function obtenerClientePorId($conexion, $idCliente)
 {
     $sql = "SELECT * FROM clientes WHERE id_cliente = :id_cliente LIMIT 1";
@@ -161,6 +171,119 @@ if ($accion === "crear_usuario_cliente") {
         }
 
         redirigir($urlFormulario . "&error=" . urlencode("Error al crear el usuario"));
+    }
+}
+
+if ($accion === "actualizar_datos") {
+    $idUsuario = (int)($_POST["id_usuario"] ?? 0);
+    $nombre = trim($_POST["nombre"] ?? "");
+    $email = trim($_POST["email"] ?? "");
+
+    if ($idUsuario <= 0) {
+        redirigir("../views/usuarios.php?error=" . urlencode("Usuario no válido"));
+    }
+
+    if ($nombre === "" || $email === "") {
+        redirigir("../views/usuarios.php?editar=" . $idUsuario . "&error=" . urlencode("Todos los campos son obligatorios"));
+    }
+
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        redirigir("../views/usuarios.php?editar=" . $idUsuario . "&error=" . urlencode("El correo electrónico no es válido"));
+    }
+
+    $usuario = obtenerUsuarioPorId($conexion, $idUsuario);
+
+    if (!$usuario) {
+        redirigir("../views/usuarios.php?error=" . urlencode("Usuario no encontrado"));
+    }
+
+    $usuarioExistente = obtenerUsuarioPorEmail($conexion, $email);
+    if ($usuarioExistente && (int)$usuarioExistente["id_usuario"] !== $idUsuario) {
+        redirigir("../views/usuarios.php?editar=" . $idUsuario . "&error=" . urlencode("Ese correo ya está registrado por otro usuario"));
+    }
+
+    try {
+        $conexion->beginTransaction();
+
+        $sql = "UPDATE usuarios
+                SET nombre = :nombre, email = :email
+                WHERE id_usuario = :id_usuario";
+
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([
+            ":nombre" => $nombre,
+            ":email" => $email,
+            ":id_usuario" => $idUsuario
+        ]);
+
+        $sqlCliente = "UPDATE clientes
+                       SET nombre = :nombre, email = :email
+                       WHERE id_usuario = :id_usuario";
+
+        $stmtCliente = $conexion->prepare($sqlCliente);
+        $stmtCliente->execute([
+            ":nombre" => $nombre,
+            ":email" => $email,
+            ":id_usuario" => $idUsuario
+        ]);
+
+        $conexion->commit();
+
+        if ($idUsuario === (int)$_SESSION["id_usuario"]) {
+            $_SESSION["nombre"] = $nombre;
+        }
+
+        redirigir("../views/usuarios.php?success=" . urlencode("Datos del usuario actualizados correctamente"));
+    } catch (Exception $e) {
+        if ($conexion->inTransaction()) {
+            $conexion->rollBack();
+        }
+
+        redirigir("../views/usuarios.php?editar=" . $idUsuario . "&error=" . urlencode("Error al actualizar los datos del usuario"));
+    }
+}
+
+if ($accion === "actualizar_password") {
+    $idUsuario = (int)($_POST["id_usuario"] ?? 0);
+    $password = trim($_POST["password"] ?? "");
+    $confirmarPassword = trim($_POST["confirmar_password"] ?? "");
+
+    if ($idUsuario <= 0) {
+        redirigir("../views/usuarios.php?error=" . urlencode("Usuario no válido"));
+    }
+
+    if ($password === "" || $confirmarPassword === "") {
+        redirigir("../views/usuarios.php?password=" . $idUsuario . "&error=" . urlencode("Todos los campos son obligatorios"));
+    }
+
+    if (strlen($password) < 6) {
+        redirigir("../views/usuarios.php?password=" . $idUsuario . "&error=" . urlencode("La contraseña debe tener al menos 6 caracteres"));
+    }
+
+    if ($password !== $confirmarPassword) {
+        redirigir("../views/usuarios.php?password=" . $idUsuario . "&error=" . urlencode("Las contraseñas no coinciden"));
+    }
+
+    $usuario = obtenerUsuarioPorId($conexion, $idUsuario);
+
+    if (!$usuario) {
+        redirigir("../views/usuarios.php?error=" . urlencode("Usuario no encontrado"));
+    }
+
+    try {
+        $sql = "UPDATE usuarios
+                SET password = :password
+                WHERE id_usuario = :id_usuario";
+
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([
+            ":password" => password_hash($password, PASSWORD_DEFAULT),
+            ":id_usuario" => $idUsuario
+        ]);
+
+        redirigir("../views/usuarios.php?success=" . urlencode("Contraseña actualizada correctamente"));
+    } catch (Exception $e) {
+        redirigir("../views/usuarios.php?password=" . $idUsuario . "&error=" . urlencode("Error al actualizar la contraseña"));
     }
 }
 
